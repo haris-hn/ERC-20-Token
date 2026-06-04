@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MyToken DApp - Modern Interface</title>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    
+    :root {
+      --bg-primary: #0a0e27;
+      --bg-secondary: #151932;
+      --bg-card: #1a1f3a;
+      --accent-primary: #6366f1;
+      --accent-secondary: #8b5cf6;
+      --accent-success: #10b981;
+      --accent-warning: #f59e0b;
+      --accent-danger: #ef4444;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --border: rgba(148, 163, 184, 0.1);
+      --glow: rgba(99, 102, 241, 0.15);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, var(--bg-primary) 0%, #1a1b3f 100%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Animated Background */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle at 20% 50%, rgba(99, 102, 241, 0.08) 0%, transparent 50%),
+                  radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.08) 0%, transparent 50%);
+      animation: rotate 30s linear infinite;
+      z-index: 0;
+    }
+
+    @keyframes rotate {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Navigation Bar */
+    nav {
+      position: relative;
+      z-index: 100;
+      background: rgba(26, 31, 58, 0.8);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 24px;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .wallet-status {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: all 0.3s;
+    }
+
+    .wallet-status.connected {
+      border-color: var(--accent-success);
+      color: var(--accent-success);
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.1);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      animation: pulse 2s infinite;
+    }
+
+    .wallet-status.connected .status-dot {
+      background: var(--accent-success);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    /* Main Container */
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    /* Hero Section */
+    .hero {
+      text-align: center;
+      padding: 3rem 1rem;
+      margin-bottom: 3rem;
+    }
+
+    .hero h1 {
+      font-size: 56px;
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, #fff 0%, var(--accent-primary) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      font-size: 18px;
+      color: var(--text-secondary);
+      max-width: 600px;
+      margin: 0 auto 2rem;
+    }
+
+    .connect-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 32px;
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 4px 20px rgba(99, 102, 241, 0.3);
+    }
+
+    .connect-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 30px rgba(99, 102, 241, 0.4);
+    }
+
+    /* Grid Layout */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    /* Card Styles */
+    .card {
+      background: rgba(26, 31, 58, 0.6);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.5rem;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .card:hover {
+      border-color: rgba(99, 102, 241, 0.3);
+      transform: translateY(-4px);
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+    }
+
+    .card:hover::before {
+      opacity: 1;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .card-icon {
+      font-size: 24px;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-read {
+      background: rgba(99, 102, 241, 0.15);
+      color: var(--accent-primary);
+    }
+
+    .badge-write {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--accent-success);
+    }
+
+    .badge-owner {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--accent-warning);
+    }
+
+    /* Input Fields */
+    .input-group {
+      margin-bottom: 1rem;
+    }
+
+    .input-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 16px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-size: 14px;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.3s;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+
+    input::placeholder {
+      color: var(--text-muted);
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      color: white;
+      box-shadow: 0 4px 15px rgba(99, 102, 241, 0.2);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.3);
+    }
+
+    .btn-success {
+      background: var(--accent-success);
+      color: white;
+    }
+
+    .btn-success:hover {
+      background: #059669;
+      transform: translateY(-2px);
+    }
+
+    .btn-warning {
+      background: var(--accent-warning);
+      color: white;
+    }
+
+    .btn-warning:hover {
+      background: #d97706;
+      transform: translateY(-2px);
+    }
+
+    .btn-danger {
+      background: var(--accent-danger);
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #dc2626;
+      transform: translateY(-2px);
+    }
+
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 1rem;
+    }
+
+    .btn.loading {
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    /* Result Display */
+    .result {
+      margin-top: 1rem;
+      padding: 12px 16px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent-primary);
+      border-radius: 8px;
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      color: var(--text-secondary);
+      word-break: break-all;
+      white-space: pre-wrap;
+      display: none;
+    }
+
+    .result.success {
+      border-left-color: var(--accent-success);
+      color: var(--accent-success);
+    }
+
+    .result.error {
+      border-left-color: var(--accent-danger);
+      color: var(--accent-danger);
+    }
+
+    /* Info Display */
+    .info-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .info-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      background: var(--bg-secondary);
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .info-label {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .info-value {
+      color: var(--text-primary);
+      font-weight: 600;
+      text-align: right;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .hero h1 {
+        font-size: 36px;
+      }
+      
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      nav {
+        flex-direction: column;
+        gap: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav>
+  <div class="logo">🪙 MyToken</div>
+  <div class="wallet-status" id="status">
+    <div class="status-dot"></div>
+    <span id="status-text">Not Connected</span>
+  </div>
+</nav>
+
+<!-- Main Content -->
+<div class="container">
+
+  <!-- Hero -->
+  <div class="hero">
+    <h1>ERC-20 Token Dashboard</h1>
+    <p>Interact with your smart contract — transfer, mint, burn, and manage tokens on-chain.</p>
+    <button class="connect-btn" id="btn-connect" onclick="handleAction('btn-connect', connectWallet, '🔄 Connecting...')">
+      🦊 Connect MetaMask
+    </button>
+    <div class="result" id="walletResult" style="display:none; max-width: 500px; margin: 1rem auto 0;"></div>
+  </div>
+
+  <!-- ── ROW 1: READ CARDS ── -->
+  <div class="dashboard-grid">
+
+    <!-- Token Info -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-icon">📊</span>
+          Token Info
+        </div>
+        <span class="badge badge-read">Read</span>
+      </div>
+      <button class="btn btn-primary" id="btn-info" onclick="handleAction('btn-info', getTokenInfo, '⏳ Fetching...')">
+        Fetch Token Details
+      </button>
+      <div class="result" id="infoResult"></div>
+    </div>
+
+    <!-- Paused State -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-icon">⏸️</span>
+          Contract State
+        </div>
+        <span class="badge badge-read">Read</span>
+      </div>
+      <button class="btn btn-primary" id="btn-paused" onclick="handleAction('btn-paused', checkPaused, '⏳ Checking...')">
+        Check Paused Status
+      </button>
+      <div class="result" id="pausedResult"></div>
+    </div>
+
+    <!-- Balance Check -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-icon">💰</span>
+          Check Balance
+        </div>
+        <span class="badge badge-read">Read</span>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Wallet Address</label>
+        <input type="text" id="balanceAddress" placeholder="0x..."/>
+      </div>
+      <button class="btn btn-primary" id="btn-balance" onclick="handleAction('btn-balance', checkBalance, '⏳ Scanning...')">
+        Get Balance
+      </button>
+      <div class="result" id="balanceResult"></div>
+    </div>
+
+    <!-- Allowance Check -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-icon">🔍</span>
+          Check Allowance
+        </div>
+        <span class="badge badge-read">Read</span>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Owner Address</label>
+        <input type="text" id="allowanceOwner" placeholder="0x..."/>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Spender Address</label>
+        <input type="text" id="allowanceSpender" placeholder="0x..."/>
+      </div>
+      <button class="btn btn-primary" id="btn-allowance" onclick="handleAction('btn-allowance', checkAllowance, '⏳ Loading...')">
+        View Allowance
+      </button>
+      <div class="result" id="allowanceResult"></div>
+    </div>
+
+  </div>
+
+  <!-- ── ROW 2: WRITE CARDS ── -->
+  <div class="dashboard-grid">
+
+    <!-- Transfer -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-icon">📤</span>
+          Transfer Tokens
+        </div>
+        <span class="badge badge-write">Write</span>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Recipient Address</label>
+        <input type="text" id="transferTo" placeholder="0x..."/>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Amount</label>
+        <input type="number" id="transferAmount" placeholder="Enter amount"/>
+      </div>
+      <button class="btn btn-success" id="btn-transfer" onclick="handleAction('btn-transfer', transferTokens, '⏳ Sending...')">
+        Send Tokens
+      </button>
+      <div class="result" id="transferResult"></div>
+    </div>
+
+    <!-- Approve Spender -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-icon">🛡️</span>
+          Approve Spender
+        </div>
+        <span class="badge badge-write">Write</span>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Spender Address</label>
+        <input type="text" id="pipeSpenderApprove" placeholder="0x..."/>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Amount to Approve</label>
+        <input type="number" id="pipeAmountApprove" placeholder="Enter amount"/>
+      </div>
+      <button class="btn btn-success" id="btn-pipe-approve" onclick="handleAction('btn-pipe-approve', pipeApprove, '⏳ Approving...')">
+        Grant Approval
+      </button>
+      <div class="result" id="approveResult"></div>
+    </div>
+
+    <!-- Transfer From -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-icon">🔁</span>
+          Transfer From
+        </div>
+        <span class="badge badge-write">Write</span>
+      </div>
+      <div class="input-group">
+        <label class="input-label">From Address</label>
+        <input type="text" id="pipeOwnerTF" placeholder="0x..."/>
+      </div>
+      <div class="input-group">
+        <label class="input-label">To Address</label>
+        <input type="text" id="pipeRecipientTF" placeholder="0x..."/>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Amount</label>
+        <input type="number" id="pipeAmountTF" placeholder="Enter amount"/>
+      </div>
+      <button class="btn btn-success" id="btn-pipe-transferfrom" onclick="handleAction('btn-pipe-transferfrom', pipeTransferFrom, '⏳ Routing...')">
+        Execute Transfer
+      </button>
+      <div class="result" id="transferFromResult"></div>
+    </div>
+
+  </div>
+
+  <!-- ── ROW 3: ADMIN CARDS ── -->
+  <div class="dashboard-grid">
+
+    <!-- Mint -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-icon">✨</span>
+          Mint Tokens
+        </div>
+        <span class="badge badge-owner">Owner Only</span>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Recipient Address</label>
+        <input type="text" id="quickMintTo" placeholder="0x..."/>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Amount to Mint</label>
+        <input type="number" id="quickMintAmount" placeholder="Enter amount"/>
+      </div>
+      <button class="btn btn-warning" id="btn-quick-mint" onclick="handleAction('btn-quick-mint', quickMint, '⏳ Minting...')">
+        Mint Supply
+      </button>
+      <div class="result" id="quickMintResult"></div>
+    </div>
+
+    <!-- Burn -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-icon">🔥</span>
+          Burn Tokens
+        </div>
+        <span class="badge badge-write">Write</span>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Amount to Burn</label>
+        <input type="number" id="quickBurnAmount" placeholder="Enter amount"/>
+      </div>
+      <button class="btn btn-danger" id="btn-quick-burn" onclick="handleAction('btn-quick-burn', quickBurn, '⏳ Burning...')">
+        Burn Supply
+      </button>
+      <div class="result" id="quickBurnResult"></div>
+    </div>
+
+    <!-- Pause / Unpause -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-icon">⏯️</span>
+          Pause Controls
+        </div>
+        <span class="badge badge-owner">Owner Only</span>
+      </div>
+      <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 1.5rem;">
+        Pause or resume all token transfers globally. Only the contract owner can toggle this.
+      </p>
+      <div class="btn-group">
+        <button class="btn btn-danger" id="btn-pause" onclick="handleAction('btn-pause', pauseToken, '⏳ Pausing...')">
+          ⏸ Pause
+        </button>
+        <button class="btn btn-success" id="btn-unpause" onclick="handleAction('btn-unpause', unpauseToken, '⏳ Resuming...')">
+          ▶ Unpause
+        </button>
+      </div>
+      <div class="result" id="pauseResult"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const CONTRACT_ADDRESS = "0x8067306326d3Dd333A61754F244c9DCA9BC9Eea6";
+
+  const ABI = [
+    "function name() view returns (string)",
+    "function symbol() view returns (string)",
+    "function decimals() view returns (uint8)",
+    "function totalSupply() view returns (uint256)",
+    "function paused() view returns (bool)",
+    "function owner() view returns (address)",
+    "function balanceOf(address) view returns (uint256)",
+    "function allowance(address owner, address spender) view returns (uint256)",
+    "function transfer(address to, uint256 amount) returns (bool)",
+    "function approve(address spender, uint256 amount) returns (bool)",
+    "function transferFrom(address from, address to, uint256 amount) returns (bool)",
+    "function mint(address to, uint256 amount)",
+    "function burn(uint256 amount)",
+    "function pause()",
+    "function unpause()"
+  ];
+
+  let provider, signer, contract;
+
+  /* ── Button Loading Handler ── */
+  async function handleAction(buttonId, coreFunction, loadingText) {
+    const btn = document.getElementById(buttonId);
+    if (!btn) return;
+    const originalHTML = btn.innerHTML;
+    btn.innerHTML = loadingText;
+    btn.classList.add('loading');
+    try {
+      await coreFunction();
+    } catch (e) {
+      console.error(e);
+    } finally {
+      btn.innerHTML = originalHTML;
+      btn.classList.remove('loading');
+    }
+  }
+
+  function showResult(id, message, isError = false) {
+    const el = document.getElementById(id);
+    el.style.display = "block";
+    el.className = "result " + (isError ? "error" : "success");
+    el.textContent = message;
+  }
+
+  // ── CONNECT ──
+  async function connectWallet() {
+    try {
+      if (!window.ethereum) { showResult("walletResult", "MetaMask not found. Please install it.", true); return; }
+      await window.ethereum.request({ method: "eth_requestAccounts" });
+      provider = new ethers.providers.Web3Provider(window.ethereum);
+      signer = provider.getSigner();
+      contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+      const address = await signer.getAddress();
+      const short = address.slice(0,6) + "..." + address.slice(-4);
+      document.getElementById("status-text").textContent = short;
+      document.getElementById("status").className = "wallet-status connected";
+      document.querySelector(".hero .connect-btn").innerHTML = "✅ Connected: " + short;
+      showResult("walletResult", "Connected:\n" + address);
+    } catch (err) { showResult("walletResult", "Error: " + err.message, true); }
+  }
+
+  // ── READ: Token Info ──
+  async function getTokenInfo() {
+    try {
+      if (!contract) { showResult("infoResult", "Connect wallet first.", true); return; }
+      const [name, symbol, decimals, supply, isPaused, ownerAddr] = await Promise.all([
+        contract.name(), contract.symbol(), contract.decimals(),
+        contract.totalSupply(), contract.paused(), contract.owner()
+      ]);
+      const formatted = ethers.utils.formatUnits(supply, decimals);
+      showResult("infoResult",
+        "Name:     " + name + "\n" +
+        "Symbol:   " + symbol + "\n" +
+        "Decimals: " + decimals + "\n" +
+        "Supply:   " + formatted + " " + symbol + "\n" +
+        "Status:   " + (isPaused ? "PAUSED" : "ACTIVE") + "\n" +
+        "Owner:    " + ownerAddr
+      );
+    } catch (err) { showResult("infoResult", "Error: " + err.message, true); }
+  }
+
+  // ── READ: balanceOf ──
+  async function checkBalance() {
+    try {
+      if (!contract) { showResult("balanceResult", "Connect wallet first.", true); return; }
+      const address = document.getElementById("balanceAddress").value;
+      const [balance, decimals] = await Promise.all([contract.balanceOf(address), contract.decimals()]);
+      showResult("balanceResult", "Balance: " + ethers.utils.formatUnits(balance, decimals) + " Tokens");
+    } catch (err) { showResult("balanceResult", "Error: " + err.message, true); }
+  }
+
+  // ── READ: allowance ──
+  async function checkAllowance() {
+    try {
+      if (!contract) { showResult("allowanceResult", "Connect wallet first.", true); return; }
+      const ownerAddr   = document.getElementById("allowanceOwner").value;
+      const spenderAddr = document.getElementById("allowanceSpender").value;
+      const [amount, decimals] = await Promise.all([contract.allowance(ownerAddr, spenderAddr), contract.decimals()]);
+      showResult("allowanceResult", "Allowance: " + ethers.utils.formatUnits(amount, decimals) + " Tokens");
+    } catch (err) { showResult("allowanceResult", "Error: " + err.message, true); }
+  }
+
+  // ── READ: paused ──
+  async function checkPaused() {
+    try {
+      if (!contract) { showResult("pausedResult", "Connect wallet first.", true); return; }
+      const isPaused = await contract.paused();
+      showResult("pausedResult", isPaused ? "� Contract is PAUSED" : "🟢 Contract is ACTIVE");
+    } catch (err) { showResult("pausedResult", "Error: " + err.message, true); }
+  }
+
+  // ── WRITE: transfer ──
+  async function transferTokens() {
+    try {
+      if (!contract) { showResult("transferResult", "Connect wallet first.", true); return; }
+      const to = document.getElementById("transferTo").value;
+      const amount = document.getElementById("transferAmount").value;
+      const decimals = await contract.decimals();
+      const tx = await contract.transfer(to, ethers.utils.parseUnits(amount, decimals));
+      showResult("transferResult", "TX Sent:\n" + tx.hash);
+      await tx.wait();
+      showResult("transferResult", "✅ Transfer Complete!\nTX: " + tx.hash);
+    } catch (err) { showResult("transferResult", "Error: " + err.message, true); }
+  }
+
+  // ── WRITE: Approve ──
+  async function pipeApprove() {
+    try {
+      if (!contract) { showResult("approveResult", "Connect wallet first.", true); return; }
+      const spender = document.getElementById("pipeSpenderApprove").value;
+      const amount  = document.getElementById("pipeAmountApprove").value;
+      const decimals = await contract.decimals();
+      const tx = await contract.approve(spender, ethers.utils.parseUnits(amount, decimals));
+      showResult("approveResult", "TX Sent:\n" + tx.hash);
+      await tx.wait();
+      showResult("approveResult", "✅ Approval Set!\nTX: " + tx.hash);
+    } catch (err) { showResult("approveResult", "Error: " + err.message, true); }
+  }
+
+  // ── WRITE: transferFrom ──
+  async function pipeTransferFrom() {
+    try {
+      if (!contract) { showResult("transferFromResult", "Connect wallet first.", true); return; }
+      const from   = document.getElementById("pipeOwnerTF").value;
+      const to     = document.getElementById("pipeRecipientTF").value;
+      const amount = document.getElementById("pipeAmountTF").value;
+      const decimals = await contract.decimals();
+      const tx = await contract.transferFrom(from, to, ethers.utils.parseUnits(amount, decimals));
+      showResult("transferFromResult", "TX Sent:\n" + tx.hash);
+      await tx.wait();
+      showResult("transferFromResult", "✅ Transfer Complete!\nTX: " + tx.hash);
+    } catch (err) { showResult("transferFromResult", "Error: " + err.message, true); }
+  }
+
+  // ── OWNER: Mint ──
+  async function quickMint() {
+    try {
+      if (!contract) { showResult("quickMintResult", "Connect wallet first.", true); return; }
+      const to = document.getElementById("quickMintTo").value;
+      const amount = document.getElementById("quickMintAmount").value;
+      const decimals = await contract.decimals();
+      const tx = await contract.mint(to, ethers.utils.parseUnits(amount, decimals));
+      showResult("quickMintResult", "TX Sent:\n" + tx.hash);
+      await tx.wait();
+      showResult("quickMintResult", "✨ Mint Successful!\nTX: " + tx.hash);
+    } catch (err) { showResult("quickMintResult", "Error: " + err.message, true); }
+  }
+
+  // ── WRITE: Burn ──
+  async function quickBurn() {
+    try {
+      if (!contract) { showResult("quickBurnResult", "Connect wallet first.", true); return; }
+      const amount = document.getElementById("quickBurnAmount").value;
+      const decimals = await contract.decimals();
+      const tx = await contract.burn(ethers.utils.parseUnits(amount, decimals));
+      showResult("quickBurnResult", "TX Sent:\n" + tx.hash);
+      await tx.wait();
+      showResult("quickBurnResult", "🔥 Burn Confirmed!\nTX: " + tx.hash);
+    } catch (err) { showResult("quickBurnResult", "Error: " + err.message, true); }
+  }
+
+  // ── OWNER: Pause ──
+  async function pauseToken() {
+    try {
+      if (!contract) { showResult("pauseResult", "Connect wallet first.", true); return; }
+      const tx = await contract.pause();
+      await tx.wait();
+      showResult("pauseResult", "⏸ Contract is now PAUSED.\nTX: " + tx.hash);
+    } catch (err) { showResult("pauseResult", "Error: " + err.message, true); }
+  }
+
+  // ── OWNER: Unpause ──
+  async function unpauseToken() {
+    try {
+      if (!contract) { showResult("pauseResult", "Connect wallet first.", true); return; }
+      const tx = await contract.unpause();
+      await tx.wait();
+      showResult("pauseResult", "▶ Contract is now ACTIVE.\nTX: " + tx.hash);
+    } catch (err) { showResult("pauseResult", "Error: " + err.message, true); }
+  }
+</script>
+</body>
+</html>
